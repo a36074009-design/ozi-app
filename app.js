@@ -32,7 +32,7 @@
 
   // ---- screens
   function loading() { view.replaceChildren(h('div', { class: 'spin' }, 'Загружаю…')); }
-  const pic = n => h('img', { class: 'pic', src: 'img/' + n + '.png?v=8', alt: '' });
+  const pic = n => h('img', { class: 'pic', src: 'img/' + n + '.png?v=9', alt: '' });
   function empty(icon, text, sub) { return h('div', { class: 'empty' }, /^[a-z-]+$/.test(icon) ? pic(icon) : h('b', {}, icon), text, sub ? h('div', { class: 'mut' }, sub) : null); }
 
   function checkKey(cartId, i) { return 'ozi:' + cartId + ':' + i; }
@@ -102,7 +102,7 @@
 
   async function screenFridge() {
     loading();
-    const d = await api('cart');
+    const d = await api('fridge');
     if (d.error) return view.replaceChildren(empty('crown', 'Открой приложение через бота в Telegram'));
     state.user = d.user; $('#who').textContent = d.user && d.user.name ? d.user.name : '';
     const all = d.fridge || [];
@@ -119,7 +119,7 @@
   const dateFmt = s => { const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(s || ''); return m ? Number(m[3]) + ' ' + MONTHS[Number(m[2]) - 1] : s; };
   async function screenSpend() {
     loading();
-    const d = await api('cart');
+    const d = await api('spend');
     if (d.error) return view.replaceChildren(empty('crown', 'Открой приложение через бота в Telegram'));
     state.user = d.user; $('#who').textContent = d.user && d.user.name ? d.user.name : '';
     const o = d.orders || [];
@@ -145,30 +145,37 @@
   const CHIPS = ['Новый рецепт', 'Что приготовить из того, что дома?', 'Список покупок на неделю', 'Что у меня закончилось?'];
   function screenChat() {
     const list = h('div', { class: 'msgs' });
-    const draw = () => {
-      list.replaceChildren(...(chatLog.length ? chatLog.map(m => h('div', { class: 'msg ' + m.r }, m.t))
-        : [empty('heart', 'Спрашивай что угодно', 'Рецепты, что приготовить, что купить. Я знаю, что у тебя дома')]));
-      list.scrollTop = list.scrollHeight; window.scrollTo(0, document.body.scrollHeight);
-    };
+    const chips = h('div', { class: 'chips' });
     const input = h('input', { type: 'text', placeholder: 'Напиши сообщение', enterkeyhint: 'send' });
     let busy = false;
+    const toBottom = () => { const l = list.lastElementChild; if (l && l.scrollIntoView) l.scrollIntoView({ block: 'end', behavior: 'smooth' }); };
+    const draw = () => {
+      list.replaceChildren(...chatLog.map(m => h('div', { class: 'msg ' + m.r }, m.t)));
+      empt.hidden = chatLog.length > 0;
+      chips.hidden = chatLog.length > 0 ? !chipsOpen : false;
+      more.hidden = chatLog.length === 0;
+    };
+    let chipsOpen = false;
+    const empt = empty('heart', 'Спрашивай что угодно', 'Рецепты, что приготовить, что купить. Я знаю, что у тебя дома');
     const send = async text => {
       text = (text || '').trim(); if (!text || busy) return;
-      busy = true; input.value = '';
+      busy = true; input.value = ''; chipsOpen = false;
       const hist = chatLog.slice(-8);
       chatLog.push({ r: 'user', t: text }); draw();
-      const typing = h('div', { class: 'msg bot typing' }, '···'); list.append(typing); window.scrollTo(0, document.body.scrollHeight);
+      const typing = h('div', { class: 'msg bot typing' }, '···'); list.append(typing); toBottom();
       try {
         const d = await api('chat', { text, history: hist });
         chatLog.push({ r: 'bot', t: d.error ? 'Открой приложение через бота в Telegram' : (d.reply || 'Не получилось ответить, попробуй ещё раз') });
       } catch (e) { chatLog.push({ r: 'bot', t: 'Не получилось ответить, попробуй ещё раз' }); }
-      busy = false; saveChat(); draw();
+      busy = false; saveChat(); draw(); toBottom();
     };
+    chips.append(...CHIPS.map(c => h('button', { onclick: () => send(c) }, c)));
+    const more = h('button', { class: 'more', 'aria-label': 'Подсказки', onclick: () => { chipsOpen = !chipsOpen; chips.hidden = !chipsOpen; } }, '✦');
     input.addEventListener('keydown', e => { if (e.key === 'Enter') send(input.value); });
-    view.replaceChildren(h('h2', { class: 'plain' }, 'Спросить'), list,
-      h('div', { class: 'chips' }, CHIPS.map(c => h('button', { onclick: () => send(c) }, c))),
-      h('div', { class: 'bar' }, input, h('button', { class: 'go', onclick: () => send(input.value) }, 'Отправить')));
+    view.replaceChildren(h('h2', { class: 'plain' }, 'Спросить'), empt, list,
+      h('div', { class: 'dock' }, chips, h('div', { class: 'bar' }, more, input, h('button', { class: 'go', onclick: () => send(input.value) }, '↑'))));
     draw();
+    if (chatLog.length) setTimeout(toBottom, 50);
   }
 
   const screens = {
