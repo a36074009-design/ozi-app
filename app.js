@@ -296,8 +296,8 @@
     let hs = (location.hash || '').slice(1).split(/[&?]/)[0];
     if (!screens[hs]) { try { const go = new URLSearchParams(location.search).get('go'); if (go && !window.__went) hs = go; } catch (e) {} }
     window.__went = true;
-    if (!screens[hs]) hs = 'cart';
-    const name = screens[hs] ? hs : 'cart'; window.__cur = name;
+    if (!screens[hs]) hs = 'chat';
+    const name = screens[hs] ? hs : 'chat'; window.__cur = name;
     document.querySelectorAll('#tabs a').forEach(a => { const sp = a.querySelector('span'); if (sp && !sp.dataset.done) { sp.textContent = t(({ cart: 'Корзина', fridge: 'Холодильник', spend: 'Траты', chat: 'Спросить', more: 'Ещё' })[a.dataset.t]); sp.dataset.done = '1'; } a.classList.toggle('on', a.dataset.t === name || (name !== 'cart' && ['recipes','menu','profile','help'].includes(name) && a.dataset.t === 'more')); });
     Promise.resolve(screens[name]()).catch(() => view.replaceChildren(empty('sparkle', t('Не получилось загрузить'), t('Проверь интернет и попробуй ещё раз'))));
   }
