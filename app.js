@@ -32,7 +32,7 @@
 
   // ---- screens
   function loading() { view.replaceChildren(h('div', { class: 'spin' }, 'Загружаю…')); }
-  const pic = n => h('img', { class: 'pic', src: 'img/' + n + '.png', alt: '' });
+  const pic = n => h('img', { class: 'pic', src: 'img/' + n + '.png?v=7', alt: '' });
   function empty(icon, text, sub) { return h('div', { class: 'empty' }, /^[a-z-]+$/.test(icon) ? pic(icon) : h('b', {}, icon), text, sub ? h('div', { class: 'mut' }, sub) : null); }
 
   function checkKey(cartId, i) { return 'ozi:' + cartId + ':' + i; }
