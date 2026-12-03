@@ -51,3 +51,4 @@ h2.plain{font-size:22px;margin:18px 4px 4px}
 .big{font:800 34px Unbounded,Nunito,sans-serif;margin:4px 4px 2px}
 .mut.w{color:#fff}.mut.dk{color:var(--ink)}
 .store .row .qty{padding-left:12px}
+#tabs a{font-size:10px;min-width:0;letter-spacing:-.2px}
