@@ -32,7 +32,7 @@
 
   // ---- screens
   function loading() { view.replaceChildren(h('div', { class: 'spin' }, 'Загружаю…')); }
-  const pic = n => h('img', { class: 'pic', src: 'img/' + n + '.png?v=7', alt: '' });
+  const pic = n => h('img', { class: 'pic', src: 'img/' + n + '.png?v=8', alt: '' });
   function empty(icon, text, sub) { return h('div', { class: 'empty' }, /^[a-z-]+$/.test(icon) ? pic(icon) : h('b', {}, icon), text, sub ? h('div', { class: 'mut' }, sub) : null); }
 
   function checkKey(cartId, i) { return 'ozi:' + cartId + ':' + i; }
@@ -138,7 +138,41 @@
         h('a', { class: 'btn big', href: window.OZI_EXT + '?l=ru', onclick: e => { e.preventDefault(); openLink(window.OZI_EXT + '?l=ru'); } }, 'Открыть инструкцию')),
       empty('sparkle', 'Предпочтения, язык и помощь', 'Скоро здесь'));
   }
+  // ---- chat
+  let chatLog = [];
+  try { chatLog = JSON.parse(localStorage.getItem('ozi:chat') || '[]'); } catch (e) {}
+  const saveChat = () => { try { localStorage.setItem('ozi:chat', JSON.stringify(chatLog.slice(-30))); } catch (e) {} };
+  const CHIPS = ['Новый рецепт', 'Что приготовить из того, что дома?', 'Список покупок на неделю', 'Что у меня закончилось?'];
+  function screenChat() {
+    const list = h('div', { class: 'msgs' });
+    const draw = () => {
+      list.replaceChildren(...(chatLog.length ? chatLog.map(m => h('div', { class: 'msg ' + m.r }, m.t))
+        : [empty('heart', 'Спрашивай что угодно', 'Рецепты, что приготовить, что купить. Я знаю, что у тебя дома')]));
+      list.scrollTop = list.scrollHeight; window.scrollTo(0, document.body.scrollHeight);
+    };
+    const input = h('input', { type: 'text', placeholder: 'Напиши сообщение', enterkeyhint: 'send' });
+    let busy = false;
+    const send = async text => {
+      text = (text || '').trim(); if (!text || busy) return;
+      busy = true; input.value = '';
+      const hist = chatLog.slice(-8);
+      chatLog.push({ r: 'user', t: text }); draw();
+      const typing = h('div', { class: 'msg bot typing' }, '···'); list.append(typing); window.scrollTo(0, document.body.scrollHeight);
+      try {
+        const d = await api('chat', { text, history: hist });
+        chatLog.push({ r: 'bot', t: d.error ? 'Открой приложение через бота в Telegram' : (d.reply || 'Не получилось ответить, попробуй ещё раз') });
+      } catch (e) { chatLog.push({ r: 'bot', t: 'Не получилось ответить, попробуй ещё раз' }); }
+      busy = false; saveChat(); draw();
+    };
+    input.addEventListener('keydown', e => { if (e.key === 'Enter') send(input.value); });
+    view.replaceChildren(h('h2', { class: 'plain' }, 'Спросить'), list,
+      h('div', { class: 'chips' }, CHIPS.map(c => h('button', { onclick: () => send(c) }, c))),
+      h('div', { class: 'bar' }, input, h('button', { class: 'go', onclick: () => send(input.value) }, 'Отправить')));
+    draw();
+  }
+
   const screens = {
+    chat: screenChat,
     cart: screenCart,
     fridge: screenFridge,
     spend: screenSpend,
