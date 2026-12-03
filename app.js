@@ -29,7 +29,24 @@
   const safeUrl = u => /^https:\/\//i.test(u || '') ? u : null;
   const openLink = u => { if (tg && tg.openLink) tg.openLink(u); else window.open(u, '_blank', 'noopener'); };
 
-  async function api(action, payload) {
+  // short-lived cache for read screens: tab switches are instant, writes clear it
+  const READ = new Set(['cart', 'fridge', 'spend', 'recipes', 'menu', 'profile']);
+  let CACHE = {};
+  function api(action, payload, opts) {
+    const isRead = READ.has(action) && !payload;
+    const c = isRead ? CACHE[action] : null;
+    if (c && !(opts && opts.fresh) && Date.now() - c.t < 30000) return c.p;
+    const p = rawApi(action, payload);
+    if (isRead) {
+      CACHE[action] = { t: Date.now(), p };
+      p.catch(() => { if (CACHE[action] && CACHE[action].p === p) delete CACHE[action]; });
+    } else if (action !== 'translate') {
+      const clear = () => { CACHE = {}; };
+      p.then(clear, clear);
+    }
+    return p;
+  }
+  async function rawApi(action, payload) {
     const r = await fetch(window.OZI_API, {
       method: 'POST', headers: { 'Content-Type': 'text/plain' },
       body: JSON.stringify(Object.assign({ action, initData: tg ? tg.initData : '' }, payload || {}))
@@ -86,7 +103,7 @@
   };
   async function screenCart(silent) {
     if (!silent) { loading(); polls = 0; lastCart = ''; }
-    const d = await api('cart');
+    const d = await api('cart', undefined, { fresh: !!silent });
     const sig = JSON.stringify(d);
     if (silent && sig === lastCart) return schedulePoll(d);
     lastCart = sig;
@@ -334,4 +351,10 @@
   }
   window.addEventListener('hashchange', route);
   route();
+  // warm the other screens one by one in the background
+  if (tg && tg.initData) {
+    const warm = ['cart', 'fridge', 'spend', 'menu', 'recipes', 'profile'];
+    const next = () => { const a = warm.shift(); if (!a) return; api(a).catch(() => {}).then(() => setTimeout(next, 400)); };
+    setTimeout(next, 2500);
+  }
 })();
