@@ -32,7 +32,8 @@
 
   // ---- screens
   function loading() { view.replaceChildren(h('div', { class: 'spin' }, 'Загружаю…')); }
-  function empty(icon, text, sub) { return h('div', { class: 'empty' }, h('b', {}, icon), text, sub ? h('div', { class: 'mut' }, sub) : null); }
+  const pic = n => h('img', { class: 'pic', src: 'img/' + n + '.png', alt: '' });
+  function empty(icon, text, sub) { return h('div', { class: 'empty' }, /^[a-z-]+$/.test(icon) ? pic(icon) : h('b', {}, icon), text, sub ? h('div', { class: 'mut' }, sub) : null); }
 
   function checkKey(cartId, i) { return 'ozi:' + cartId + ':' + i; }
   function itemRow(cartId, it, idx) {
@@ -54,9 +55,9 @@
     const sig = JSON.stringify(d);
     if (silent && sig === lastCart) return schedulePoll(d);
     lastCart = sig;
-    if (d.error) return view.replaceChildren(empty('🔒', 'Открой приложение через бота в Telegram'));
+    if (d.error) return view.replaceChildren(empty('crown', 'Открой приложение через бота в Telegram'));
     state.user = d.user; $('#who').textContent = d.user && d.user.name ? d.user.name : '';
-    if (!d.items || !d.items.length) return view.replaceChildren(empty('🛒', 'Корзины пока нет', 'Попроси бота собрать её в чате'));
+    if (!d.items || !d.items.length) return view.replaceChildren(empty('receipt', 'Корзины пока нет', 'Попроси бота собрать её в чате'));
     const have = d.items.filter(i => i.status !== 'нет');
     const miss = d.items.filter(i => i.status === 'нет');
     const fresh = typeof d.ageSec === 'number' && d.ageSec < 240;
@@ -83,7 +84,7 @@
         }))));
     }
     out.push(h('a', { class: 'btn big ghost', href: window.OZI_EXT + '?l=ru', onclick: e => { e.preventDefault(); openLink(window.OZI_EXT + '?l=ru'); } },
-      '🧩 Положить всё в корзину магазина одной кнопкой'),
+      'Положить всё в корзину магазина одной кнопкой'),
       h('div', { class: 'mut' }, 'Цены примерные. Точную цену, наличие и слот доставки проверь в магазине. Оплата всегда у тебя.'));
     if (pending) out.unshift(h('div', { class: 'mut' }, '⏳ Ищу ссылки на товары, страница обновится сама'));
     view.replaceChildren(...out);
@@ -97,18 +98,58 @@
   }
 
   const soon = (icon, title, text) => () => view.replaceChildren(h('h2', { class: 'plain' }, title), empty(icon, 'Скоро здесь', text));
+  const qtyFmt = n => String(Math.round(n * 100) / 100).replace('.', ',');
+
+  async function screenFridge() {
+    loading();
+    const d = await api('cart');
+    if (d.error) return view.replaceChildren(empty('crown', 'Открой приложение через бота в Telegram'));
+    state.user = d.user; $('#who').textContent = d.user && d.user.name ? d.user.name : '';
+    const all = d.fridge || [];
+    if (!all.length) return view.replaceChildren(h('h2', { class: 'plain' }, 'Холодильник'), empty('fridge-open', 'Пока пусто', 'Расскажи боту, что у тебя дома, и оно появится здесь'));
+    const have = all.filter(i => i.qty > 0), out = all.filter(i => !(i.qty > 0));
+    const list = a => h('div', { class: 'card' }, a.map(i => h('div', { class: 'row' }, h('span', { class: 'n' }, i.name), h('span', { class: 'qty' }, i.qty > 0 ? qtyFmt(i.qty) : '0'))));
+    const res = [h('h2', { class: 'plain' }, 'Холодильник')];
+    res.push(h('section', { class: 'store c1' }, h('h2', {}, 'Дома · ' + have.length), have.length ? list(have) : h('div', { class: 'mut' }, 'Ничего нет')));
+    if (out.length) res.push(h('section', { class: 'store miss' }, h('h2', {}, 'Закончилось · ' + out.length), list(out)));
+    view.replaceChildren(...res);
+  }
+
+  const MONTHS = ['января', 'февраля', 'марта', 'апреля', 'мая', 'июня', 'июля', 'августа', 'сентября', 'октября', 'ноября', 'декабря'];
+  const dateFmt = s => { const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(s || ''); return m ? Number(m[3]) + ' ' + MONTHS[Number(m[2]) - 1] : s; };
+  async function screenSpend() {
+    loading();
+    const d = await api('cart');
+    if (d.error) return view.replaceChildren(empty('crown', 'Открой приложение через бота в Telegram'));
+    state.user = d.user; $('#who').textContent = d.user && d.user.name ? d.user.name : '';
+    const o = d.orders || [];
+    if (!o.length) return view.replaceChildren(h('h2', { class: 'plain' }, 'Траты'), empty('piggy', 'Покупок пока нет', 'Здесь будут твои заказы и суммы'));
+    const total = o.reduce((a, x) => a + x.sum, 0);
+    const res = [h('h2', { class: 'plain' }, 'Траты'),
+      h('section', { class: 'store c2' }, h('h2', {}, 'Всего'), h('div', { class: 'big' }, fmt(total)), h('div', { class: 'mut w' }, o.length + ' заказ(ов), суммы в валюте магазина'))];
+    res.push(h('section', { class: 'store c0' }, h('h2', {}, 'Заказы'), h('div', { class: 'card' }, o.map(x =>
+      h('div', { class: 'row' }, h('span', { class: 'n' }, x.store || 'Заказ', h('i', {}, ' ' + dateFmt(x.date))), h('span', { class: 'qty' }, fmt(x.sum)))))));
+    view.replaceChildren(...res);
+  }
+
+  function screenMore() {
+    view.replaceChildren(h('h2', { class: 'plain' }, 'Ещё'),
+      h('section', { class: 'store c3' }, h('h2', {}, 'Расширение для браузера'), h('div', { class: 'mut dk' }, 'Кладёт корзину в магазин одной кнопкой. Ставится с компьютера или Mac.'),
+        h('a', { class: 'btn big', href: window.OZI_EXT + '?l=ru', onclick: e => { e.preventDefault(); openLink(window.OZI_EXT + '?l=ru'); } }, 'Открыть инструкцию')),
+      empty('sparkle', 'Предпочтения, язык и помощь', 'Скоро здесь'));
+  }
   const screens = {
     cart: screenCart,
-    fridge: soon('🧊', 'Холодильник', 'Остатки продуктов и сроки годности'),
-    spend: soon('💸', 'Траты', 'Сколько и на что ушло за неделю и месяц'),
-    more: soon('⚙️', 'Ещё', 'Предпочтения, язык, помощь')
+    fridge: screenFridge,
+    spend: screenSpend,
+    more: screenMore
   };
 
   function route() {
     const t = (location.hash || '#cart').slice(1);
     const name = screens[t] ? t : 'cart';
     document.querySelectorAll('#tabs a').forEach(a => a.classList.toggle('on', a.dataset.t === name));
-    Promise.resolve(screens[name]()).catch(() => view.replaceChildren(empty('😕', 'Не получилось загрузить', 'Проверь интернет и попробуй ещё раз')));
+    Promise.resolve(screens[name]()).catch(() => view.replaceChildren(empty('sparkle', 'Не получилось загрузить', 'Проверь интернет и попробуй ещё раз')));
   }
   window.addEventListener('hashchange', route);
   route();
