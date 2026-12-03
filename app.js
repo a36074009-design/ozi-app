@@ -59,14 +59,15 @@
     const groups = {};
     have.forEach((it, idx) => { it._i = idx; (groups[it.store || '—'] = groups[it.store || '—'] || []).push(it); });
     const out = [h('div', { class: 'mut' }, 'Тапни на товар, чтобы вычеркнуть')];
-    for (const s of Object.keys(groups)) {
+    Object.keys(groups).forEach((s, k) => {
       let sum = 0, cur = '€';
       groups[s].forEach(i => { sum += Number(i.price) || 0; if (i.cur) cur = i.cur; });
-      out.push(h('h2', {}, s), h('div', { class: 'card' }, groups[s].map(i => itemRow(d.cart, i, i._i))),
-        h('div', { class: 'tot' }, 'Итого (примерно): ', h('b', {}, fmt(sum) + ' ' + cur)));
-    }
+      out.push(h('section', { class: 'store c' + (k % 4) },
+        h('h2', {}, s), h('div', { class: 'card' }, groups[s].map(i => itemRow(d.cart, i, i._i))),
+        h('div', { class: 'tot' }, h('span', {}, 'Итого, примерно'), h('b', {}, fmt(sum) + ' ' + cur))));
+    });
     if (miss.length) {
-      out.push(h('h2', { class: 'warn' }, 'Нет в наличии'),
+      out.push(h('section', { class: 'store miss' }, h('h2', {}, 'Нет в наличии'),
         h('div', { class: 'card' }, miss.map(it => {
           const au = safeUrl(it.altUrl);
           return h('div', { class: 'row' }, h('div', { style: 'flex:1;min-width:0' },
@@ -74,16 +75,16 @@
             it.alt && au ? h('div', { class: 'alt' }, 'Можно заменить на: ', h('b', {}, it.alt), it.altPrice ? ' · ' + fmt(it.altPrice) + ' ' + (it.cur || '€') : '')
                          : h('div', { class: 'alt' }, 'Замены не нашлось, лучше выбрать самому')),
             au ? h('a', { class: 'btn', href: au, onclick: e => { e.preventDefault(); openLink(au); } }, 'Открыть ↗') : null);
-        })));
+        }))));
     }
     out.push(h('a', { class: 'btn big ghost', href: window.OZI_EXT + '?l=ru', onclick: e => { e.preventDefault(); openLink(window.OZI_EXT + '?l=ru'); } },
-      '🧩 Расширение: положить всё в корзину магазина одной кнопкой'),
+      '🧩 Положить всё в корзину магазина одной кнопкой'),
       h('div', { class: 'mut' }, 'Цены примерные. Точную цену, наличие и слот доставки проверь в магазине. Оплата всегда у тебя.'));
     view.replaceChildren(...out);
     if (pending) setTimeout(() => { if (location.hash === '#cart' || !location.hash) screenCart().catch(() => {}); }, 8000);
   }
 
-  const soon = (icon, title, text) => () => view.replaceChildren(h('h2', {}, title), empty(icon, 'Скоро здесь', text));
+  const soon = (icon, title, text) => () => view.replaceChildren(h('h2', { class: 'plain' }, title), empty(icon, 'Скоро здесь', text));
   const screens = {
     cart: screenCart,
     fridge: soon('🧊', 'Холодильник', 'Остатки продуктов и сроки годности'),
