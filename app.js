@@ -41,7 +41,7 @@
 
   // ---- screens
   function loading() { view.replaceChildren(h('div', { class: 'spin' }, t('Загружаю…'))); }
-  const pic = n => h('img', { class: 'pic', src: 'img/' + n + '.png?v=13', alt: '' });
+  const pic = n => h('img', { class: 'pic', src: 'img/' + n + '.png?v=14', alt: '' });
   function empty(icon, text, sub) { return h('div', { class: 'empty' }, /^[a-z-]+$/.test(icon) ? pic(icon) : h('b', {}, icon), text, sub ? h('div', { class: 'mut' }, sub) : null); }
 
   function checkKey(cartId, i) { return 'ozi:' + cartId + ':' + i; }
@@ -202,14 +202,14 @@
   }
 
   function screenMore() {
-    const go = (hash, pic, title, sub, cls) => h('a', { class: 'tile ' + cls, href: '#' + hash }, h('img', { src: 'img/' + pic + '.png?v=13', alt: '' }), h('div', {}, h('b', {}, title), h('span', {}, sub)));
+    const go = (hash, pic, title, sub, cls) => h('a', { class: 'tile ' + cls, href: '#' + hash }, h('img', { src: 'img/' + pic + '.png?v=14', alt: '' }), h('div', {}, h('b', {}, title), h('span', {}, sub)));
     view.replaceChildren(h('h2', { class: 'plain' }, t('Ещё')),
       go('recipes', 'milk', t('Рецепты'), t('Сохранённые блюда'), 'c0'),
       go('menu', 'cheese', t('Меню'), t('План на неделю'), 'c1'),
       go('profile', 'heart', t('Профиль'), t('Питание, аллергии, бюджет'), 'c2'),
       go('help', 'sparkle', t('Как пользоваться'), t('Коротко о разделах'), 'c3'),
       h('a', { class: 'tile c4', href: EXT(), onclick: e => { e.preventDefault(); openLink(EXT()); } },
-        h('img', { src: 'img/phone.png?v=13', alt: '' }), h('div', {}, h('b', {}, t('Расширение для браузера')), h('span', {}, t('Корзина в магазин одной кнопкой, с компьютера')))));
+        h('img', { src: 'img/phone.png?v=14', alt: '' }), h('div', {}, h('b', {}, t('Расширение для браузера')), h('span', {}, t('Корзина в магазин одной кнопкой, с компьютера')))));
   }
 
   // ---- chat
@@ -265,8 +265,8 @@
   };
 
   function route() {
-    const t = (location.hash || '#cart').slice(1);
-    const name = screens[t] ? t : 'cart';
+    const hs = (location.hash || '#cart').slice(1);
+    const name = screens[hs] ? hs : 'cart';
     document.querySelectorAll('#tabs a').forEach(a => { const sp = a.querySelector('span'); if (sp && !sp.dataset.done) { sp.textContent = t(({ cart: 'Корзина', fridge: 'Холодильник', spend: 'Траты', chat: 'Спросить', more: 'Ещё' })[a.dataset.t]); sp.dataset.done = '1'; } a.classList.toggle('on', a.dataset.t === name || (name !== 'cart' && ['recipes','menu','profile','help'].includes(name) && a.dataset.t === 'more')); });
     Promise.resolve(screens[name]()).catch(() => view.replaceChildren(empty('sparkle', t('Не получилось загрузить'), t('Проверь интернет и попробуй ещё раз'))));
   }
