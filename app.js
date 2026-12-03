@@ -47,15 +47,20 @@
       url ? h('a', { class: 'btn', href: url, onclick: e => { e.preventDefault(); openLink(url); } }, 'Открыть ↗') : null);
   }
 
-  async function screenCart() {
-    loading();
+  let lastCart = '', polls = 0;
+  async function screenCart(silent) {
+    if (!silent) { loading(); polls = 0; lastCart = ''; }
     const d = await api('cart');
+    const sig = JSON.stringify(d);
+    if (silent && sig === lastCart) return schedulePoll(d);
+    lastCart = sig;
     if (d.error) return view.replaceChildren(empty('🔒', 'Открой приложение через бота в Telegram'));
     state.user = d.user; $('#who').textContent = d.user && d.user.name ? d.user.name : '';
     if (!d.items || !d.items.length) return view.replaceChildren(empty('🛒', 'Корзины пока нет', 'Попроси бота собрать её в чате'));
     const have = d.items.filter(i => i.status !== 'нет');
     const miss = d.items.filter(i => i.status === 'нет');
-    const pending = have.some(i => !i.status && !i.url);
+    const fresh = typeof d.ageSec === 'number' && d.ageSec < 240;
+    const pending = fresh && have.some(i => !i.status && !i.url);
     const groups = {};
     have.forEach((it, idx) => { it._i = idx; (groups[it.store || '—'] = groups[it.store || '—'] || []).push(it); });
     const out = [h('div', { class: 'mut' }, 'Тапни на товар, чтобы вычеркнуть')];
@@ -80,8 +85,15 @@
     out.push(h('a', { class: 'btn big ghost', href: window.OZI_EXT + '?l=ru', onclick: e => { e.preventDefault(); openLink(window.OZI_EXT + '?l=ru'); } },
       '🧩 Положить всё в корзину магазина одной кнопкой'),
       h('div', { class: 'mut' }, 'Цены примерные. Точную цену, наличие и слот доставки проверь в магазине. Оплата всегда у тебя.'));
+    if (pending) out.unshift(h('div', { class: 'mut' }, '⏳ Ищу ссылки на товары, страница обновится сама'));
     view.replaceChildren(...out);
-    if (pending) setTimeout(() => { if (location.hash === '#cart' || !location.hash) screenCart().catch(() => {}); }, 8000);
+    schedulePoll(d, pending);
+  }
+  function schedulePoll(d, pending) {
+    if (pending === undefined) pending = typeof d.ageSec === 'number' && d.ageSec < 240 && (d.items || []).some(i => i.status !== 'нет' && !i.status && !i.url);
+    if (!pending || polls >= 12) return;
+    polls++;
+    setTimeout(() => { if (location.hash === '#cart' || !location.hash) screenCart(true).catch(() => {}); }, 8000);
   }
 
   const soon = (icon, title, text) => () => view.replaceChildren(h('h2', { class: 'plain' }, title), empty(icon, 'Скоро здесь', text));
