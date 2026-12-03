@@ -32,7 +32,7 @@
 
   // ---- screens
   function loading() { view.replaceChildren(h('div', { class: 'spin' }, 'Загружаю…')); }
-  const pic = n => h('img', { class: 'pic', src: 'img/' + n + '.png?v=10', alt: '' });
+  const pic = n => h('img', { class: 'pic', src: 'img/' + n + '.png?v=11', alt: '' });
   function empty(icon, text, sub) { return h('div', { class: 'empty' }, /^[a-z-]+$/.test(icon) ? pic(icon) : h('b', {}, icon), text, sub ? h('div', { class: 'mut' }, sub) : null); }
 
   function checkKey(cartId, i) { return 'ozi:' + cartId + ':' + i; }
@@ -132,12 +132,78 @@
     view.replaceChildren(...res);
   }
 
-  function screenMore() {
-    view.replaceChildren(h('h2', { class: 'plain' }, 'Ещё'),
-      h('section', { class: 'store c3' }, h('h2', {}, 'Расширение для браузера'), h('div', { class: 'mut dk' }, 'Кладёт корзину в магазин одной кнопкой. Ставится с компьютера или Mac.'),
-        h('a', { class: 'btn big', href: window.OZI_EXT + '?l=ru', onclick: e => { e.preventDefault(); openLink(window.OZI_EXT + '?l=ru'); } }, 'Открыть инструкцию')),
-      empty('sparkle', 'Предпочтения, язык и помощь', 'Скоро здесь'));
+  const back = () => h('a', { class: 'back', href: '#more' }, '← Ещё');
+  const needTg = () => view.replaceChildren(empty('crown', 'Открой приложение через бота в Telegram'));
+
+  async function screenRecipes() {
+    loading();
+    const d = await api('recipes');
+    if (d.error) return needTg();
+    const r = d.recipes || [];
+    if (!r.length) return view.replaceChildren(back(), h('h2', { class: 'plain' }, 'Рецепты'), empty('milk', 'Пока нет сохранённых рецептов', 'Утверждённые блюда появятся здесь'));
+    view.replaceChildren(back(), h('h2', { class: 'plain' }, 'Рецепты'), ...r.map((x, k) =>
+      h('details', { class: 'store c' + (k % 4) + ' rec' },
+        h('summary', {}, h('span', { class: 'rt' }, x.name), x.meal ? h('i', {}, x.meal) : null, x.times > 1 ? h('em', {}, '×' + x.times) : null),
+        h('div', { class: 'card txt' },
+          x.photo && safeUrl(x.photo) ? h('img', { class: 'ph', src: x.photo, alt: '', loading: 'lazy', referrerpolicy: 'no-referrer' }) : null,
+          x.ingr ? [h('b', {}, 'Ингредиенты'), h('div', {}, x.ingr)] : null,
+          x.recipe ? [h('b', {}, 'Как готовить'), h('div', {}, x.recipe)] : null))));
   }
+
+  async function screenMenu() {
+    loading();
+    const d = await api('menu');
+    if (d.error) return needTg();
+    const m = d.menu || [];
+    if (!m.length) return view.replaceChildren(back(), h('h2', { class: 'plain' }, 'Меню'), empty('cheese', 'Меню пока нет', 'Попроси составить меню на неделю в чате «Спросить»'));
+    const weeks = {};
+    m.forEach(x => { (weeks[x.week || '—'] = weeks[x.week || '—'] || []).push(x); });
+    const ws = Object.keys(weeks).sort().reverse();
+    const out = [back(), h('h2', { class: 'plain' }, 'Меню')];
+    ws.slice(0, 2).forEach((w, wi) => {
+      out.push(h('div', { class: 'mut' }, 'Неделя с ' + dateFmt(w) + (weeks[w][0].status ? ' · ' + weeks[w][0].status : '')));
+      weeks[w].sort((p, q) => (p.date || '') < (q.date || '') ? -1 : 1).forEach((x, k) => {
+        const meal = (t, v) => v ? h('div', { class: 'meal' }, h('b', {}, t), ' ' + v) : null;
+        out.push(h('section', { class: 'store c' + ((k + wi) % 4) }, h('h2', {}, x.day), h('div', { class: 'card txt' },
+          meal('Завтрак', x.b), meal('Обед', x.l), meal('Ужин', x.d),
+          x.kcal ? h('div', { class: 'mut' }, x.kcal + ' ккал · Б ' + x.p + ' · Ж ' + x.f + ' · У ' + x.c) : null)));
+      });
+    });
+    view.replaceChildren(...out);
+  }
+
+  async function screenProfile() {
+    loading();
+    const d = await api('profile');
+    if (d.error) return needTg();
+    const p = d.profile || [];
+    if (!p.length) return view.replaceChildren(back(), h('h2', { class: 'plain' }, 'Профиль'), empty('heart', 'Профиль пока пустой', 'Расскажи боту о себе: питание, аллергии, бюджет'));
+    view.replaceChildren(back(), h('h2', { class: 'plain' }, 'Профиль'),
+      h('div', { class: 'card kv' }, p.map(x => h('div', { class: 'row' }, h('b', {}, x.k), h('div', { class: 'v' }, x.v)))),
+      h('div', { class: 'mut' }, 'Чтобы изменить, напиши об этом в чате «Спросить» или боту'));
+  }
+
+  function screenHelp() {
+    const tip = (t, x) => h('div', { class: 'row tip' }, h('b', {}, t), h('div', { class: 'v' }, x));
+    view.replaceChildren(back(), h('h2', { class: 'plain' }, 'Как пользоваться'), h('div', { class: 'card kv' },
+      tip('Корзина', 'Здесь список покупок по магазинам. Тапни на товар, чтобы вычеркнуть, и открой ссылку на него в магазине.'),
+      tip('Холодильник', 'Что есть дома и что закончилось. Обновляется, когда ты говоришь об этом боту.'),
+      tip('Траты', 'Твои заказы и суммы.'),
+      tip('Спросить', 'Пиши как человеку: «что приготовить», «добавь яйца в корзину». Подсказки прячутся за звёздочкой.'),
+      tip('Оплата', 'OZI ничего не оплачивает и не просит пароли. Слот и оплату ты выбираешь сам в магазине.')));
+  }
+
+  function screenMore() {
+    const go = (hash, pic, title, sub, cls) => h('a', { class: 'tile ' + cls, href: '#' + hash }, h('img', { src: 'img/' + pic + '.png?v=11', alt: '' }), h('div', {}, h('b', {}, title), h('span', {}, sub)));
+    view.replaceChildren(h('h2', { class: 'plain' }, 'Ещё'),
+      go('recipes', 'milk', 'Рецепты', 'Сохранённые блюда', 'c0'),
+      go('menu', 'cheese', 'Меню', 'План на неделю', 'c1'),
+      go('profile', 'heart', 'Профиль', 'Питание, аллергии, бюджет', 'c2'),
+      go('help', 'sparkle', 'Как пользоваться', 'Коротко о разделах', 'c3'),
+      h('a', { class: 'tile c4', href: window.OZI_EXT + '?l=ru', onclick: e => { e.preventDefault(); openLink(window.OZI_EXT + '?l=ru'); } },
+        h('img', { src: 'img/phone.png?v=11', alt: '' }), h('div', {}, h('b', {}, 'Расширение для браузера'), h('span', {}, 'Корзина в магазин одной кнопкой, с компьютера'))));
+  }
+
   // ---- chat
   let chatLog = [];
   try { chatLog = JSON.parse(localStorage.getItem('ozi:chat') || '[]'); } catch (e) {}
@@ -183,13 +249,17 @@
     cart: screenCart,
     fridge: screenFridge,
     spend: screenSpend,
-    more: screenMore
+    more: screenMore,
+    recipes: screenRecipes,
+    menu: screenMenu,
+    profile: screenProfile,
+    help: screenHelp
   };
 
   function route() {
     const t = (location.hash || '#cart').slice(1);
     const name = screens[t] ? t : 'cart';
-    document.querySelectorAll('#tabs a').forEach(a => a.classList.toggle('on', a.dataset.t === name));
+    document.querySelectorAll('#tabs a').forEach(a => a.classList.toggle('on', a.dataset.t === name || (name !== 'cart' && ['recipes','menu','profile','help'].includes(name) && a.dataset.t === 'more')));
     Promise.resolve(screens[name]()).catch(() => view.replaceChildren(empty('sparkle', 'Не получилось загрузить', 'Проверь интернет и попробуй ещё раз')));
   }
   window.addEventListener('hashchange', route);

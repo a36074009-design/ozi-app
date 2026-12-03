@@ -73,3 +73,18 @@ h2.plain{font-size:22px;margin:18px 4px 4px}
 .msgs{padding-bottom:110px}
 [hidden]{display:none!important}
 .dock .chips{background:var(--bg);border-radius:22px;padding:6px 0}
+
+.back{display:inline-block;margin:14px 4px 0;font-weight:900;color:var(--ink);text-decoration:none}
+.tile{display:flex;align-items:center;gap:14px;border-radius:28px;padding:14px 18px;margin:12px 0;color:var(--ink);text-decoration:none}
+.tile img{width:64px;height:64px;object-fit:contain;flex:none}
+.tile b{display:block;font:800 18px Unbounded,Nunito,sans-serif}.tile span{font-weight:700;font-size:14px}
+.tile.c0{background:var(--peri);color:#fff}.tile.c1{background:var(--mint)}.tile.c2{background:var(--blue)}.tile.c3{background:var(--yellow)}.tile.c4{background:#FFB3A8}
+details.rec{padding:0}details.rec summary{list-style:none;cursor:pointer;padding:16px 20px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+details.rec summary::-webkit-details-marker{display:none}
+.rt{font:800 18px Unbounded,Nunito,sans-serif;flex:1 1 100%}
+details.rec summary i{font-style:normal;font-weight:700;opacity:.8}details.rec summary em{font-style:normal;font-weight:900}
+.card.txt{white-space:pre-wrap;overflow-wrap:break-word;font-weight:600}.card.txt b{display:block;margin:10px 0 4px}
+.ph{width:100%;max-height:220px;object-fit:cover;border-radius:18px;margin-bottom:6px}
+.meal{margin:6px 0;font-weight:600}
+.kv .row{display:block}.kv .row b{display:block;color:var(--mut);font-size:13px}.kv .v{white-space:pre-wrap;font-weight:700;overflow-wrap:break-word}
+details.rec .card{margin:0 12px 12px}
