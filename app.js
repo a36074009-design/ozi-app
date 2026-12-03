@@ -42,19 +42,21 @@
   let TR = {}; try { TR = JSON.parse(localStorage.getItem('ozi:tr:' + LANG) || '{}'); } catch (e) {}
   const trn = n => (TR[n] && String(TR[n]).trim()) || n;
   const trTried = new Set();
-  async function ensureTr(d) {
+  async function ensureTr(d, quiet) {
     const names = [];
     (d.items || []).forEach(i => { [i.name, i.alt].forEach(n => { if (n && !TR[n] && !trTried.has(n)) names.push(n); }); });
     const list = [...new Set(names)].slice(0, 40);
-    if (!list.length) return;
+    if (!list.length) return 0;
     list.forEach(n => trTried.add(n));
+    const wait = !!quiet;
     try {
       const r = await api('translate', { names: list, lang: LANG });
       const m = r && r.map || {};
       let got = 0;
       list.forEach(n => { if (m[n]) { TR[n] = m[n]; got++; } });
-      if (got) { try { localStorage.setItem('ozi:tr:' + LANG, JSON.stringify(TR)); } catch (e) {} if ((location.hash || '#cart') === '#cart') { lastCart = ''; screenCart(true).catch(() => {}); } }
-    } catch (e) {}
+      if (got) { try { localStorage.setItem('ozi:tr:' + LANG, JSON.stringify(TR)); } catch (e) {} if (!wait && (location.hash || '#cart') === '#cart') { lastCart = ''; screenCart(true).catch(() => {}); } }
+      return got;
+    } catch (e) { return 0; }
   }
 
   // ---- screens
@@ -85,6 +87,13 @@
     if (d.error) return view.replaceChildren(empty('crown', t('Открой приложение через бота в Telegram')));
     state.user = d.user; $('#who').textContent = d.user && d.user.name ? d.user.name : '';
     if (!d.items || !d.items.length) return view.replaceChildren(empty('receipt', t('Корзины пока нет'), t('Попроси бота собрать её в чате')));
+    if ((d.items || []).some(i => [i.name, i.alt].some(n => n && !TR[n] && !trTried.has(n)))) {
+      view.replaceChildren(h('div', { class: 'spin' }, t('Загружаю…')));
+      let ok = false;
+      const p = ensureTr(d, true).then(g => { ok = true; return g; });
+      await Promise.race([p, new Promise(r => setTimeout(r, 9000))]);
+      if (!ok) p.then(g => { if (g && (location.hash || '#cart') === '#cart') { lastCart = ''; screenCart(true).catch(() => {}); } });
+    }
     const have = d.items.filter(i => i.status !== 'нет');
     const miss = d.items.filter(i => i.status === 'нет');
     const fresh = typeof d.ageSec === 'number' && d.ageSec < 240;
