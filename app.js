@@ -38,6 +38,24 @@
     return r.json();
   }
   const state = { user: null };
+  // translations of product names (cached per language)
+  let TR = {}; try { TR = JSON.parse(localStorage.getItem('ozi:tr:' + LANG) || '{}'); } catch (e) {}
+  const trn = n => (TR[n] && String(TR[n]).trim()) || n;
+  const trTried = new Set();
+  async function ensureTr(d) {
+    const names = [];
+    (d.items || []).forEach(i => { [i.name, i.alt].forEach(n => { if (n && !TR[n] && !trTried.has(n)) names.push(n); }); });
+    const list = [...new Set(names)].slice(0, 40);
+    if (!list.length) return;
+    list.forEach(n => trTried.add(n));
+    try {
+      const r = await api('translate', { names: list, lang: LANG });
+      const m = r && r.map || {};
+      let got = 0;
+      list.forEach(n => { if (m[n]) { TR[n] = m[n]; got++; } });
+      if (got) { try { localStorage.setItem('ozi:tr:' + LANG, JSON.stringify(TR)); } catch (e) {} if ((location.hash || '#cart') === '#cart') { lastCart = ''; screenCart(true).catch(() => {}); } }
+    } catch (e) {}
+  }
 
   // ---- screens
   function loading() { view.replaceChildren(h('div', { class: 'spin' }, t('Загружаю…'))); }
@@ -52,7 +70,7 @@
     if (on) cb.checked = true;
     const url = safeUrl(it.url);
     return h('div', { class: 'row' },
-      h('label', {}, cb, h('span', { class: 'n' }, it.name, it.qty ? [' ', h('i', {}, it.qty)] : null)),
+      h('label', {}, cb, h('span', { class: 'n' }, trn(it.name), it.qty ? [' ', h('i', {}, it.qty)] : null, trn(it.name) !== it.name ? h('small', { class: 'orig' }, it.name) : null)),
       it.price ? h('span', { class: 'p' }, fmt(it.price) + ' ' + (it.cur || '€')) : null,
       url ? h('a', { class: 'btn', href: url, onclick: e => { e.preventDefault(); openLink(url); } }, t('Открыть')) : null);
   }
@@ -86,8 +104,8 @@
         h('div', { class: 'card' }, miss.map(it => {
           const au = safeUrl(it.altUrl);
           return h('div', { class: 'row' }, h('div', { style: 'flex:1;min-width:0' },
-            h('span', { class: 'x' }, it.name), ' ', h('span', { class: 'na' }, t('нет в наличии') + (it.store ? ' · ' + it.store : '')),
-            it.alt && au ? h('div', { class: 'alt' }, t('Можно заменить на: '), h('b', {}, it.alt), it.altPrice ? ' · ' + fmt(it.altPrice) + ' ' + (it.cur || '€') : '')
+            h('span', { class: 'x' }, trn(it.name)), ' ', h('span', { class: 'na' }, t('нет в наличии') + (it.store ? ' · ' + it.store : '')),
+            it.alt && au ? h('div', { class: 'alt' }, t('Можно заменить на: '), h('b', {}, trn(it.alt)), it.altPrice ? ' · ' + fmt(it.altPrice) + ' ' + (it.cur || '€') : '')
                          : h('div', { class: 'alt' }, t('Замены не нашлось, лучше выбрать самому'))),
             au ? h('a', { class: 'btn', href: au, onclick: e => { e.preventDefault(); openLink(au); } }, t('Открыть')) : null);
         }))));
@@ -98,6 +116,7 @@
     if (pending) out.unshift(h('div', { class: 'mut' }, t('⏳ Ищу ссылки на товары, страница обновится сама')));
     view.replaceChildren(...out);
     schedulePoll(d, pending);
+    ensureTr(d);
   }
   function schedulePoll(d, pending) {
     if (pending === undefined) pending = typeof d.ageSec === 'number' && d.ageSec < 240 && (d.items || []).some(i => i.status !== 'нет' && !i.status && !i.url);

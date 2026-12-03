@@ -88,3 +88,6 @@ details.rec summary i{font-style:normal;font-weight:700;opacity:.8}details.rec s
 .meal{margin:6px 0;font-weight:600}
 .kv .row{display:block}.kv .row b{display:block;color:var(--mut);font-size:13px}.kv .v{white-space:pre-wrap;font-weight:700;overflow-wrap:break-word}
 details.rec .card{margin:0 12px 12px}
+
+.msg.user{color:#fff}
+.orig{display:block;font-size:12px;font-weight:600;color:var(--mut);margin-top:2px}
