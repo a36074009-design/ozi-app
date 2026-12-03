@@ -92,3 +92,10 @@ details.rec .card{margin:0 12px 12px}
 .msg.user{color:#fff}
 .orig{display:block;font-size:12px;font-weight:600;color:var(--mut);margin-top:2px}
 .card.txt + .card{margin-top:12px}
+
+.row.pf{display:flex;flex-direction:column;align-items:stretch;gap:6px}
+.row.pf b{font-size:13px;color:#6b6f78}
+.row.pf textarea{width:100%;font:inherit;font-weight:700;border:3px solid var(--ink);border-radius:16px;padding:10px 12px;background:#fff;color:var(--ink);resize:vertical}
+.row.pf .acts{display:flex;gap:14px;align-items:center}
+button.lnk{align-self:flex-start;background:none;border:0;padding:2px 0;font:inherit;font-weight:900;color:var(--ink);text-decoration:underline;cursor:pointer}
+button.btn.sm{padding:10px 20px;font-size:15px;border:0;border-radius:999px;font-weight:900;font-family:inherit}
