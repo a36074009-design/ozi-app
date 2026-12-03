@@ -32,7 +32,7 @@
 
   // ---- screens
   function loading() { view.replaceChildren(h('div', { class: 'spin' }, 'Загружаю…')); }
-  const pic = n => h('img', { class: 'pic', src: 'img/' + n + '.png?v=11', alt: '' });
+  const pic = n => h('img', { class: 'pic', src: 'img/' + n + '.png?v=12', alt: '' });
   function empty(icon, text, sub) { return h('div', { class: 'empty' }, /^[a-z-]+$/.test(icon) ? pic(icon) : h('b', {}, icon), text, sub ? h('div', { class: 'mut' }, sub) : null); }
 
   function checkKey(cartId, i) { return 'ozi:' + cartId + ':' + i; }
@@ -194,14 +194,14 @@
   }
 
   function screenMore() {
-    const go = (hash, pic, title, sub, cls) => h('a', { class: 'tile ' + cls, href: '#' + hash }, h('img', { src: 'img/' + pic + '.png?v=11', alt: '' }), h('div', {}, h('b', {}, title), h('span', {}, sub)));
+    const go = (hash, pic, title, sub, cls) => h('a', { class: 'tile ' + cls, href: '#' + hash }, h('img', { src: 'img/' + pic + '.png?v=12', alt: '' }), h('div', {}, h('b', {}, title), h('span', {}, sub)));
     view.replaceChildren(h('h2', { class: 'plain' }, 'Ещё'),
       go('recipes', 'milk', 'Рецепты', 'Сохранённые блюда', 'c0'),
       go('menu', 'cheese', 'Меню', 'План на неделю', 'c1'),
       go('profile', 'heart', 'Профиль', 'Питание, аллергии, бюджет', 'c2'),
       go('help', 'sparkle', 'Как пользоваться', 'Коротко о разделах', 'c3'),
       h('a', { class: 'tile c4', href: window.OZI_EXT + '?l=ru', onclick: e => { e.preventDefault(); openLink(window.OZI_EXT + '?l=ru'); } },
-        h('img', { src: 'img/phone.png?v=11', alt: '' }), h('div', {}, h('b', {}, 'Расширение для браузера'), h('span', {}, 'Корзина в магазин одной кнопкой, с компьютера'))));
+        h('img', { src: 'img/phone.png?v=12', alt: '' }), h('div', {}, h('b', {}, 'Расширение для браузера'), h('span', {}, 'Корзина в магазин одной кнопкой, с компьютера'))));
   }
 
   // ---- chat
