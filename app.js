@@ -54,7 +54,7 @@
       const m = r && r.map || {};
       let got = 0;
       list.forEach(n => { if (m[n]) { TR[n] = m[n]; got++; } });
-      if (got) { try { localStorage.setItem('ozi:tr:' + LANG, JSON.stringify(TR)); } catch (e) {} if (!wait && (location.hash || '#cart') === '#cart') { lastCart = ''; screenCart(true).catch(() => {}); } }
+      if (got) { try { localStorage.setItem('ozi:tr:' + LANG, JSON.stringify(TR)); } catch (e) {} if (!wait && window.__cur === 'cart') { lastCart = ''; screenCart(true).catch(() => {}); } }
       return got;
     } catch (e) { return 0; }
   }
@@ -92,7 +92,7 @@
       let ok = false;
       const p = ensureTr(d, true).then(g => { ok = true; return g; });
       await Promise.race([p, new Promise(r => setTimeout(r, 9000))]);
-      if (!ok) p.then(g => { if (g && (location.hash || '#cart') === '#cart') { lastCart = ''; screenCart(true).catch(() => {}); } });
+      if (!ok) p.then(g => { if (g && window.__cur === 'cart') { lastCart = ''; screenCart(true).catch(() => {}); } });
     }
     const have = d.items.filter(i => i.status !== 'нет');
     const miss = d.items.filter(i => i.status === 'нет');
@@ -131,7 +131,7 @@
     if (pending === undefined) pending = typeof d.ageSec === 'number' && d.ageSec < 240 && (d.items || []).some(i => i.status !== 'нет' && !i.status && !i.url);
     if (!pending || polls >= 12) return;
     polls++;
-    setTimeout(() => { if (location.hash === '#cart' || !location.hash) screenCart(true).catch(() => {}); }, 8000);
+    setTimeout(() => { if (window.__cur === 'cart') screenCart(true).catch(() => {}); }, 8000);
   }
 
   const soon = (icon, title, text) => () => view.replaceChildren(h('h2', { class: 'plain' }, title), empty(icon, t('Скоро здесь'), text));
@@ -293,8 +293,11 @@
   };
 
   function route() {
-    const hs = (location.hash || '#cart').slice(1);
-    const name = screens[hs] ? hs : 'cart';
+    let hs = (location.hash || '').slice(1).split(/[&?]/)[0];
+    if (!screens[hs]) { try { const go = new URLSearchParams(location.search).get('go'); if (go && !window.__went) hs = go; } catch (e) {} }
+    window.__went = true;
+    if (!screens[hs]) hs = 'cart';
+    const name = screens[hs] ? hs : 'cart'; window.__cur = name;
     document.querySelectorAll('#tabs a').forEach(a => { const sp = a.querySelector('span'); if (sp && !sp.dataset.done) { sp.textContent = t(({ cart: 'Корзина', fridge: 'Холодильник', spend: 'Траты', chat: 'Спросить', more: 'Ещё' })[a.dataset.t]); sp.dataset.done = '1'; } a.classList.toggle('on', a.dataset.t === name || (name !== 'cart' && ['recipes','menu','profile','help'].includes(name) && a.dataset.t === 'more')); });
     Promise.resolve(screens[name]()).catch(() => view.replaceChildren(empty('sparkle', t('Не получилось загрузить'), t('Проверь интернет и попробуй ещё раз'))));
   }
